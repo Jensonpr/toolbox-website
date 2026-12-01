@@ -731,7 +731,7 @@ async function submitForm(form) {
   const res = await fetch("https://formsubmit.co/ajax/admin@thetoolbox.group", {
     method: "POST",
     headers: { "Accept": "application/json" },
-    body: new FormData(form),
+    body: form instanceof FormData ? form : new FormData(form),
   });
   const json = await res.json();
   return json.success === "true" || json.success === true;
@@ -820,23 +820,126 @@ function VendorPage() {
   );
 }
 
-function ContactPage() {
+const CONTACT_TOPICS = ["Membership question", "Partner with us", "Something else"];
+
+// Contact is one short question per screen to cut form friction: topic (one tap), message, then how to reach them.
+function ContactForm() {
+  const navigate = useNavigate();
+  const [step, setStep] = useState(0);
+  const [topic, setTopic] = useState("");
+  const [message, setMessage] = useState("");
+  const [contact, setContact] = useState("");
   const [status, setStatus] = useState("idle");
+  const [touched, setTouched] = useState(false);
+  const inputRef = useRef(null);
+  const msgId = useId();
+  const contactId = useId();
+
+  useEffect(() => { if (step > 0) inputRef.current?.focus({ preventScroll: true }); }, [step]);
+
+  const isEmail = /^\S+@\S+\.\S+$/.test(contact.trim());
+  const isPhone = contact.replace(/\D/g, "").length >= 8 && !contact.includes("@");
+  const contactOk = isEmail || isPhone;
+  const messageOk = message.trim().length > 0;
+
+  const pickTopic = (t) => {
+    if (t === "Partner with us") { navigate("/vendor"); return; }
+    setTopic(t); setTouched(false); setStep(1);
+  };
+  const next = () => {
+    if (!messageOk) { setTouched(true); return; }
+    setTouched(false); setStep(2);
+  };
+  const back = () => { setTouched(false); setStatus("idle"); setStep(step - 1); };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (step === 1) { next(); return; }
+    if (!contactOk) { setTouched(true); return; }
+    setStatus("submitting");
+    const data = new FormData();
+    data.append("_subject", `Website message: ${topic}`);
+    data.append("_captcha", "false");
+    data.append("topic", topic);
+    data.append("message", message.trim());
+    data.append(isEmail ? "email" : "phone", contact.trim());
+    try { setStatus((await submitForm(data)) ? "success" : "error"); } catch { setStatus("error"); }
+  };
+  const reset = () => { setStep(0); setTopic(""); setMessage(""); setContact(""); setTouched(false); setStatus("idle"); };
+
+  if (status === "success") {
+    return <FormDone title="Got it, cheers!" text="We'll get back to you within 1 to 2 business days." again="Send another message" onAgain={reset} />;
+  }
+
+  return (
+    <form onSubmit={submit} className="pg-form pg-steps" noValidate>
+      <div className="pg-progress" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step + 1} aria-label={`Question ${step + 1} of 3`}>
+        {[0, 1, 2].map(i => <span key={i} className={i <= step ? "is-on" : ""} />)}
+      </div>
+
+      {step === 0 && (
+        <div className="pg-step" key="s0">
+          <p className="pg-q" id="q0">What do you need a hand with?</p>
+          <div className="pg-chips" role="group" aria-labelledby="q0">
+            {CONTACT_TOPICS.map(t => (
+              <button type="button" key={t} className="pg-chip" onClick={() => pickTopic(t)}>
+                {t}<IcoChevRight />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="pg-step" key="s1">
+          <label className="pg-q" htmlFor={msgId}>Tell us in a sentence or two.</label>
+          <textarea
+            id={msgId} ref={inputRef} className="pg-input" rows={4} value={message}
+            onChange={e => setMessage(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); next(); } }}
+            placeholder="How can we help?" aria-invalid={touched && !messageOk}
+          />
+          {touched && !messageOk && <p className="pg-error" role="alert">Pop a quick message in so we know what you need.</p>}
+          <div className="pg-actions">
+            <button type="button" className="btn pg-back" onClick={back} aria-label="Back"><IcoArrowLeft /></button>
+            <button type="button" className="btn btn--yellow btn--lg" onClick={next}>Next<IcoChevRight /></button>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="pg-step" key="s2">
+          <label className="pg-q" htmlFor={contactId}>Best number or email to reach you?</label>
+          <input
+            id={contactId} ref={inputRef} className="pg-input" type="text" inputMode="email" autoComplete="email"
+            value={contact} onChange={e => setContact(e.target.value)} placeholder="0400 000 000 or you@email.com"
+            aria-invalid={touched && !contactOk}
+          />
+          {touched && !contactOk && <p className="pg-error" role="alert">That doesn't look like a phone number or email. Give it another go.</p>}
+          {status === "error" && <p className="pg-error" role="alert">Something went wrong. Please email us directly at admin@thetoolbox.group</p>}
+          <div className="pg-actions">
+            <button type="button" className="btn pg-back" onClick={back} aria-label="Back"><IcoArrowLeft /></button>
+            <button className="btn btn--yellow btn--lg pg-send" disabled={status === "submitting"}>
+              {status === "submitting" ? <span className="pg-spin" role="status" aria-label="Sending" /> : <><IcoSend />Send it</>}
+            </button>
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}
+
+function ContactPage() {
   useEffect(() => { window.scrollTo(0, 0); }, []);
   useEffect(() => {
     setPageMeta("Contact Us | The ToolBox", "Get in touch with The ToolBox team  -  questions about your membership, partnerships, or anything else.", "/contact");
   }, []);
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setStatus("submitting");
-    try { setStatus((await submitForm(e.target)) ? "success" : "error"); } catch { setStatus("error"); }
-  };
   return (
     <PageShell>
       <PageHeader
         eyebrow="Get in touch"
         title={<>Contact <span className="h-mark">us.</span></>}
-        lede="Have a question about your membership? Or just want to have a yarn? Send us a message and we'll get back to you shortly."
+        lede="Three quick questions and we'll get back to you shortly."
       />
       <main className="pg-main">
         <div className="pg-split">
@@ -852,19 +955,7 @@ function ContactPage() {
             ))}
           </aside>
           <div className="pg-formcard">
-            {status === "success" ? (
-              <FormDone title="Message sent!" text="We've received your message and will get back to you as soon as possible." again="Send another message" onAgain={() => setStatus("idle")} />
-            ) : (
-              <form onSubmit={handleSubmit} className="pg-form">
-                <input type="hidden" name="_subject" value="New message from The ToolBox website" />
-                <input type="hidden" name="_captcha" value="false" />
-                <Field label="Your Name *" placeholder="John Smith" type="text" name="name" icon={<IcoUser />} required />
-                <Field label="Email Address *" placeholder="john@email.com" type="email" name="email" icon={<IcoMail />} required />
-                <Field label="Message *" textarea required name="message" placeholder="How can we help?" rows={5} />
-                {status === "error" && <p className="pg-error" role="alert">Something went wrong. Please email us directly at admin@thetoolbox.group</p>}
-                <SubmitButton status={status}><IcoSend />Send Message</SubmitButton>
-              </form>
-            )}
+            <ContactForm />
           </div>
         </div>
       </main>

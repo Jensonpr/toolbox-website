@@ -136,6 +136,21 @@ textarea.pg-input { min-height: 130px; resize: vertical; }
 .pg-done p { max-width: 26em; margin: 0 auto 26px; font-weight: 600; color: var(--ink-2); }
 .pg-spin { width: 22px; height: 22px; border: 3px solid rgba(15, 19, 24, 0.25); border-top-color: var(--ink); border-radius: 50%; animation: spin 0.8s linear infinite; }
 .btn:disabled { opacity: 0.7; cursor: progress; transform: none; box-shadow: 4px 4px 0 var(--sh); }
+.pg-steps { gap: 20px; min-height: 280px; }
+.pg-progress { display: flex; gap: 8px; }
+.pg-progress span { flex: 1; height: 8px; background: var(--paper, #f3f1ea); border: 2px solid var(--ink); border-radius: 99px; transition: background-color 200ms ease; }
+.pg-progress span.is-on { background: var(--yellow); }
+.pg-step { display: flex; flex-direction: column; gap: 16px; animation: pg-step-in 220ms ease-out both; }
+.pg-q { display: block; font-size: clamp(1.4rem, 4.5vw, 1.9rem); font-weight: 900; line-height: 1.15; letter-spacing: -0.03em; color: var(--ink); }
+.pg-chips { display: flex; flex-direction: column; gap: 12px; }
+.pg-chip { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 14px 18px; font: 800 1.05rem/1.2 var(--font); text-align: left; color: var(--ink); background: var(--white); border: 2px solid var(--ink); border-radius: 16px; box-shadow: var(--hard-sm); cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease; -webkit-tap-highlight-color: transparent; }
+.pg-chip:active { transform: translate(2px, 2px); box-shadow: none; background: var(--yellow); }
+@media (hover: hover) and (pointer: fine) { .pg-chip:hover { background: var(--yellow); } }
+.pg-actions { display: flex; gap: 12px; align-items: stretch; }
+.pg-actions .btn--yellow { flex: 1; justify-content: center; }
+.pg-back { flex: none; min-width: 56px; justify-content: center; }
+@keyframes pg-step-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pg-step { animation: none; } }
 .pg-contact { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; color: var(--ink); text-decoration: none; }
 .pg-contact__ico { display: grid; place-items: center; flex: none; width: 56px; height: 56px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 14px; box-shadow: var(--hard-sm); }
 .pg-contact small { display: block; margin-bottom: 6px; font: 800 11px/1 var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
